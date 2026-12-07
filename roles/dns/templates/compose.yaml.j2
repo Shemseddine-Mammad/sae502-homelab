@@ -1,0 +1,13 @@
+# Gere par Ansible (role dns)
+services:
+  adguard:
+    image: {{ dns_adguard_image }}
+    container_name: adguard
+    restart: unless-stopped
+    ports:
+      - "53:53/tcp"
+      - "53:53/udp"
+      - "{{ dns_web_port }}:3000/tcp"
+    volumes:
+      - ./conf:/opt/adguardhome/conf
+      - ./work:/opt/adguardhome/work

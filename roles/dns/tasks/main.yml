@@ -1,0 +1,76 @@
+---
+- name: Creer le dossier de configuration de systemd-resolved
+  ansible.builtin.file:
+    path: /etc/systemd/resolved.conf.d
+    state: directory
+    mode: "0755"
+
+- name: Desactiver le stub DNS de systemd-resolved (libere le port 53)
+  ansible.builtin.copy:
+    dest: /etc/systemd/resolved.conf.d/10-sae502.conf
+    content: |
+      # Gere par Ansible (role dns)
+      [Resolve]
+      DNSStubListener=no
+    mode: "0644"
+  notify: Redemarrer systemd-resolved
+
+- name: Utiliser le resolv.conf complet au lieu du stub
+  ansible.builtin.file:
+    path: /etc/resolv.conf
+    src: /run/systemd/resolve/resolv.conf
+    state: link
+    force: true
+
+- name: Appliquer tout de suite le changement de systemd-resolved
+  ansible.builtin.meta: flush_handlers
+
+- name: Creer les dossiers d'AdGuard
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0750"
+  loop:
+    - "{{ dns_dir }}"
+    - "{{ dns_dir }}/conf"
+    - "{{ dns_dir }}/work"
+
+- name: Deployer le fichier compose d'AdGuard
+  ansible.builtin.template:
+    src: compose.yaml.j2
+    dest: "{{ dns_dir }}/compose.yaml"
+    mode: "0644"
+
+# AdGuard reecrit lui-meme son fichier de configuration.
+# Ansible genere donc une copie "source" et ne remplace le vrai
+# fichier que lorsque cette source change : le role reste idempotent.
+- name: Generer la configuration d'AdGuard
+  ansible.builtin.template:
+    src: AdGuardHome.yaml.j2
+    dest: "{{ dns_dir }}/AdGuardHome.ansible.yaml"
+    mode: "0600"
+  register: dns_config
+
+- name: Arreter AdGuard avant de remplacer sa configuration
+  community.docker.docker_compose_v2:
+    project_src: "{{ dns_dir }}"
+    state: stopped
+  when: dns_config is changed
+
+- name: Installer la configuration d'AdGuard
+  ansible.builtin.copy:
+    src: "{{ dns_dir }}/AdGuardHome.ansible.yaml"
+    dest: "{{ dns_dir }}/conf/AdGuardHome.yaml"
+    remote_src: true
+    mode: "0600"
+  when: dns_config is changed
+
+- name: Demarrer AdGuard
+  community.docker.docker_compose_v2:
+    project_src: "{{ dns_dir }}"
+    state: present
+
+- name: Attendre que le DNS reponde
+  ansible.builtin.wait_for:
+    port: 53
+    timeout: 60

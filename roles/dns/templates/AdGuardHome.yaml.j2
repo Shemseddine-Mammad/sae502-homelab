@@ -1,0 +1,25 @@
+# Gere par Ansible (role dns) - ne pas modifier a la main
+http:
+  address: 0.0.0.0:3000
+users:
+  - name: {{ dns_admin_user }}
+    password: '{{ dns_admin_password_hash }}'
+dns:
+  bind_hosts:
+    - 0.0.0.0
+  port: 53
+  upstream_dns:
+{% for u in dns_upstreams %}
+    - {{ u }}
+{% endfor %}
+  bootstrap_dns:
+{% for b in dns_bootstrap %}
+    - {{ b }}
+{% endfor %}
+filtering:
+  rewrites:
+{% for r in dns_rewrites %}
+    - domain: '{{ r.domain }}'
+      answer: {{ r.answer }}
+{% endfor %}
+schema_version: 29

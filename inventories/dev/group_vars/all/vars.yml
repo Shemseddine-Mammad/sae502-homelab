@@ -1,0 +1,7 @@
+---
+# Maquette VirtualBox : le DNS direct vers Internet peut etre bloque
+# (reseau ecole/entreprise). On passe par le relais DNS du NAT VirtualBox.
+dns_upstreams:
+  - 10.0.2.3
+dns_bootstrap:
+  - 10.0.2.3

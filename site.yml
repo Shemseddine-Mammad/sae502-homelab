@@ -10,3 +10,9 @@
   become: true
   roles:
     - docker
+
+- name: Services de vm-services
+  hosts: services
+  become: true
+  roles:
+    - dns
