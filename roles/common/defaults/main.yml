@@ -10,3 +10,4 @@ common_packages:
   - dnsutils
   - iputils-ping
   - rsync
+  - python3-debian

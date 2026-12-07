@@ -1,0 +1,11 @@
+---
+# Version d'Ubuntu utilisee pour le depot Docker.
+# Mettre "noble" si le depot Docker ne propose pas encore la version actuelle.
+docker_apt_release: "{{ ansible_facts['distribution_release'] }}"
+docker_users:
+  - ansible
+docker_daemon_options:
+  log-driver: json-file
+  log-opts:
+    max-size: 10m
+    max-file: "3"

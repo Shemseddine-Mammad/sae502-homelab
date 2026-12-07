@@ -1,11 +1,13 @@
 ---
 - name: Mettre a jour le cache apt
   ansible.builtin.apt:
+    lock_timeout: 600
     update_cache: true
     cache_valid_time: 3600
 
 - name: Installer les paquets de base
   ansible.builtin.apt:
+    lock_timeout: 600
     name: "{{ common_packages }}"
     state: present
 

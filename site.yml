@@ -4,3 +4,9 @@
   become: true
   roles:
     - common
+
+- name: Installation de Docker
+  hosts: services:backup
+  become: true
+  roles:
+    - docker
