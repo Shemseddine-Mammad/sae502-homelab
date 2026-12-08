@@ -1,0 +1,110 @@
+---
+# Tests apres deploiement ou restauration : ansible-playbook verify.yml
+# Ne modifie rien sur les machines.
+
+- name: Verification depuis vm-manager (DNS, HTTPS, ports)
+  hosts: manager
+  gather_facts: false
+  vars_files:
+    - roles/reverse_proxy/defaults/main.yml
+  vars:
+    services_ip: "{{ hostvars[groups['services'][0]]['ansible_host'] }}"
+    backup_ip: "{{ hostvars[groups['backup'][0]]['ansible_host'] }}"
+    caddy_ca: "{{ lookup('env', 'HOME') }}/caddy-root-{{ groups['services'][0] }}.crt"
+  tasks:
+    - name: "DNS - les noms *.lab pointent vers vm-services"
+      ansible.builtin.command: dig @{{ services_ip }} {{ item.name }}.{{ proxy_domain }} +short +time=3 +tries=2
+      register: verify_dns_lab
+      changed_when: false
+      failed_when: (verify_dns_lab.stdout_lines | last | default('')) != services_ip
+      loop: "{{ proxy_services }}"
+      loop_control:
+        label: "{{ item.name }}.{{ proxy_domain }}"
+
+    - name: "DNS - AdGuard resout les noms Internet"
+      ansible.builtin.command: dig @{{ services_ip }} ubuntu.com +short +time=3 +tries=2
+      register: verify_dns_ext
+      changed_when: false
+      failed_when: verify_dns_ext.stdout | length == 0
+
+    - name: "HTTPS - chaque service repond avec un certificat valide"
+      ansible.builtin.command: >-
+        curl -sS -o /dev/null -w '%{http_code}'
+        --cacert {{ caddy_ca }}
+        --resolve {{ item.name }}.{{ proxy_domain }}:443:{{ services_ip }}
+        https://{{ item.name }}.{{ proxy_domain }}
+      register: verify_https
+      changed_when: false
+      failed_when: verify_https.stdout not in ['200', '302']
+      loop: "{{ proxy_services }}"
+      loop_control:
+        label: "https://{{ item.name }}.{{ proxy_domain }}"
+
+    - name: "Ports - ouverts comme prevu"
+      ansible.builtin.wait_for:
+        host: "{{ item.host }}"
+        port: "{{ item.port }}"
+        state: started
+        timeout: 5
+      loop:
+        - { host: "{{ services_ip }}", port: 22 }
+        - { host: "{{ services_ip }}", port: 53 }
+        - { host: "{{ services_ip }}", port: 80 }
+        - { host: "{{ services_ip }}", port: 443 }
+        - { host: "{{ backup_ip }}", port: 22 }
+      loop_control:
+        label: "{{ item.host }}:{{ item.port }}"
+
+    - name: "Ports - fermes comme prevu (interfaces non exposees)"
+      ansible.builtin.wait_for:
+        host: "{{ item.host }}"
+        port: "{{ item.port }}"
+        state: stopped
+        timeout: 5
+      loop:
+        - { host: "{{ services_ip }}", port: 3000 }
+        - { host: "{{ services_ip }}", port: 5001 }
+        - { host: "{{ services_ip }}", port: 2375 }
+        - { host: "{{ backup_ip }}", port: 80 }
+      loop_control:
+        label: "{{ item.host }}:{{ item.port }}"
+
+- name: Verification de vm-services (conteneurs, sauvegarde)
+  hosts: services
+  become: true
+  gather_facts: false
+  vars_files:
+    - roles/backup/defaults/main.yml
+  tasks:
+    - name: "Conteneurs - recuperer leur etat"
+      community.docker.docker_container_info:
+        name: "{{ item }}"
+      register: verify_containers
+      loop: [adguard, caddy, homepage, dockge]
+
+    - name: "Conteneurs - tous demarres"
+      ansible.builtin.assert:
+        that:
+          - item.exists
+          - item.container.State.Running
+        fail_msg: "{{ item.item }} n'est pas demarre"
+        success_msg: "{{ item.item }} est demarre"
+      loop: "{{ verify_containers.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+
+    - name: "Sauvegarde - age de la derniere sauvegarde"
+      ansible.builtin.shell: echo $(( $(date +%s) - $(cat /var/lib/sae502-backup.last) ))
+      register: verify_backup_age
+      changed_when: false
+
+    - name: "Sauvegarde - moins de 24 h"
+      ansible.builtin.assert:
+        that: verify_backup_age.stdout | int < 86400
+        fail_msg: "Derniere sauvegarde il y a {{ (verify_backup_age.stdout | int / 3600) | round(1) }} h"
+        success_msg: "Derniere sauvegarde il y a {{ (verify_backup_age.stdout | int / 3600) | round(1) }} h"
+
+    - name: "Sauvegarde - integrite du depot restic"
+      ansible.builtin.command: restic check
+      environment: "{{ backup_restic_env }}"
+      changed_when: false

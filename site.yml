@@ -2,49 +2,57 @@
 - name: Configuration commune a toutes les machines
   hosts: all
   become: true
+  tags: common
   roles:
     - common
 
 - name: Installation de Docker
   hosts: services:backup
   become: true
+  tags: docker
   roles:
     - docker
 
 - name: Services de vm-services
   hosts: services
   become: true
+  tags: services
   pre_tasks:
     - name: Creer le reseau Docker partage proxy_net
       community.docker.docker_network:
         name: proxy_net
   roles:
-    - dns
-    - reverse_proxy
+    - role: dns
+      tags: dns
+    - role: reverse_proxy
+      tags: proxy
 
 - name: Sauvegarde - cle SSH des clients
   hosts: services
   become: true
+  tags: backup
   tasks:
     - name: Generer la cle de sauvegarde
-      ansible.builtin.include_role:
+      ansible.builtin.import_role:
         name: backup
         tasks_from: client_key
 
 - name: Sauvegarde - serveur restic
   hosts: backup
   become: true
+  tags: backup
   tasks:
     - name: Configurer le serveur de sauvegarde
-      ansible.builtin.include_role:
+      ansible.builtin.import_role:
         name: backup
         tasks_from: server
 
 - name: Sauvegarde - client restic
   hosts: services
   become: true
+  tags: backup
   tasks:
     - name: Configurer le client de sauvegarde
-      ansible.builtin.include_role:
+      ansible.builtin.import_role:
         name: backup
         tasks_from: client
