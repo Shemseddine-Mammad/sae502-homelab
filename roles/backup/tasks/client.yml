@@ -1,0 +1,104 @@
+---
+- name: Installer restic
+  ansible.builtin.apt:
+    name: restic
+    state: present
+    lock_timeout: 600
+
+- name: Configurer l'acces SSH au serveur de sauvegarde
+  ansible.builtin.blockinfile:
+    path: /root/.ssh/config
+    create: true
+    mode: "0600"
+    marker: "# {mark} SAE502 sauvegarde - gere par Ansible"
+    block: |
+      Host restic-server
+        HostName {{ backup_server_host }}
+        User {{ backup_user }}
+        IdentityFile /root/.ssh/id_backup
+        IdentitiesOnly yes
+        StrictHostKeyChecking accept-new
+
+- name: Creer le dossier de configuration de restic
+  ansible.builtin.file:
+    path: /etc/restic
+    state: directory
+    mode: "0700"
+
+- name: Ecrire le mot de passe du depot
+  ansible.builtin.copy:
+    dest: /etc/restic/password
+    content: "{{ backup_password }}\n"
+    mode: "0600"
+  no_log: true
+
+- name: Ecrire les variables d'environnement de restic
+  ansible.builtin.copy:
+    dest: /etc/restic/env
+    content: |
+      {% for k, v in backup_restic_env.items() %}
+      {{ k }}={{ v }}
+      {% endfor %}
+    mode: "0600"
+
+- name: Verifier si le depot existe deja
+  ansible.builtin.command: restic cat config
+  environment: "{{ backup_restic_env }}"
+  register: backup_repo_check
+  changed_when: false
+  failed_when: false
+
+- name: Initialiser le depot restic
+  ansible.builtin.command: restic init
+  environment: "{{ backup_restic_env }}"
+  when: backup_repo_check.rc != 0
+  changed_when: true
+
+- name: Deployer le script de sauvegarde
+  ansible.builtin.template:
+    src: sae502-backup.sh.j2
+    dest: /usr/local/sbin/sae502-backup.sh
+    mode: "0750"
+
+- name: Deployer le service de sauvegarde
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/sae502-backup.service
+    content: |
+      # Gere par Ansible (role backup)
+      [Unit]
+      Description=Sauvegarde restic SAE 5.02
+      Wants=network-online.target
+      After=network-online.target
+
+      [Service]
+      Type=oneshot
+      ExecStart=/usr/local/sbin/sae502-backup.sh
+    mode: "0644"
+  notify: Recharger systemd
+
+- name: Deployer le timer de sauvegarde
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/sae502-backup.timer
+    content: |
+      # Gere par Ansible (role backup)
+      [Unit]
+      Description=Sauvegarde quotidienne SAE 5.02
+
+      [Timer]
+      OnCalendar={{ backup_schedule }}
+      Persistent=true
+      RandomizedDelaySec=15m
+
+      [Install]
+      WantedBy=timers.target
+    mode: "0644"
+  notify: Recharger systemd
+
+- name: Prendre en compte les nouvelles unites systemd
+  ansible.builtin.meta: flush_handlers
+
+- name: Activer le timer de sauvegarde
+  ansible.builtin.systemd_service:
+    name: sae502-backup.timer
+    enabled: true
+    state: started

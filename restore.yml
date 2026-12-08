@@ -1,0 +1,11 @@
+---
+# Usage : ansible-playbook restore.yml
+#         ansible-playbook restore.yml -e backup_snapshot=1a2b3c4d
+- name: Restauration des donnees de vm-services
+  hosts: services
+  become: true
+  tasks:
+    - name: Restaurer la sauvegarde
+      ansible.builtin.include_role:
+        name: backup
+        tasks_from: restore

@@ -1,0 +1,29 @@
+---
+- name: Installer le serveur SFTP
+  ansible.builtin.apt:
+    name: openssh-sftp-server
+    state: present
+    lock_timeout: 600
+
+- name: Creer l'utilisateur de sauvegarde
+  ansible.builtin.user:
+    name: "{{ backup_user }}"
+    home: "{{ backup_server_dir }}"
+    shell: /bin/sh
+    system: true
+    create_home: true
+
+- name: Creer le dossier des depots
+  ansible.builtin.file:
+    path: "{{ backup_server_dir }}/repos"
+    state: directory
+    owner: "{{ backup_user }}"
+    group: "{{ backup_user }}"
+    mode: "0700"
+
+- name: Autoriser les clients, en SFTP uniquement
+  ansible.posix.authorized_key:
+    user: "{{ backup_user }}"
+    key: "{{ hostvars[item].backup_key.public_key }}"
+    key_options: 'restrict,command="/usr/lib/openssh/sftp-server"'
+  loop: "{{ groups['services'] }}"

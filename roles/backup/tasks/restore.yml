@@ -1,0 +1,27 @@
+---
+- name: Lister les sauvegardes disponibles
+  ansible.builtin.command: restic snapshots --compact
+  environment: "{{ backup_restic_env }}"
+  register: backup_snapshots
+  changed_when: false
+
+- name: Afficher les sauvegardes disponibles
+  ansible.builtin.debug:
+    var: backup_snapshots.stdout_lines
+
+- name: Arreter les services avant la restauration
+  community.docker.docker_compose_v2:
+    project_src: "{{ item }}"
+    state: stopped
+  loop: "{{ backup_compose_projects }}"
+
+- name: Restaurer la sauvegarde {{ backup_snapshot }}
+  ansible.builtin.command: restic restore {{ backup_snapshot }} --target /
+  environment: "{{ backup_restic_env }}"
+  changed_when: true
+
+- name: Redemarrer les services
+  community.docker.docker_compose_v2:
+    project_src: "{{ item }}"
+    state: present
+  loop: "{{ backup_compose_projects }}"

@@ -1,0 +1,13 @@
+---
+- name: Creer le dossier SSH de root
+  ansible.builtin.file:
+    path: /root/.ssh
+    state: directory
+    mode: "0700"
+
+- name: Generer la cle SSH de sauvegarde
+  community.crypto.openssh_keypair:
+    path: /root/.ssh/id_backup
+    type: ed25519
+    comment: "backup@{{ inventory_hostname }}"
+  register: backup_key

@@ -1,0 +1,16 @@
+---
+- name: Lancer la sauvegarde restic
+  ansible.builtin.systemd_service:
+    name: sae502-backup.service
+    state: started
+  changed_when: true
+
+- name: Lister les sauvegardes
+  ansible.builtin.command: restic snapshots --compact
+  environment: "{{ backup_restic_env }}"
+  register: backup_snapshots
+  changed_when: false
+
+- name: Afficher les sauvegardes
+  ansible.builtin.debug:
+    var: backup_snapshots.stdout_lines

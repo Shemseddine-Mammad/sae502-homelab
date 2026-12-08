@@ -1,0 +1,20 @@
+#!/bin/bash
+# Gere par Ansible (role backup)
+set -euo pipefail
+set -a
+. /etc/restic/env
+set +a
+
+restic backup {{ backup_paths | join(' ') }} \
+{% for e in backup_excludes %}
+  --exclude {{ e }} \
+{% endfor %}
+  --tag sae502
+
+restic forget --tag sae502 \
+  --keep-daily {{ backup_keep_daily }} \
+  --keep-weekly {{ backup_keep_weekly }} \
+  --prune
+
+date +%s > /var/lib/sae502-backup.last
+echo "Sauvegarde terminee"

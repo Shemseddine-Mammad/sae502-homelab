@@ -1,0 +1,9 @@
+---
+- name: Sauvegarde immediate de vm-services
+  hosts: services
+  become: true
+  tasks:
+    - name: Lancer la sauvegarde
+      ansible.builtin.include_role:
+        name: backup
+        tasks_from: run

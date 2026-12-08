@@ -1,0 +1,24 @@
+---
+backup_user: restic
+backup_server_dir: /srv/restic
+backup_server_host: "{{ hostvars[groups['backup'][0]]['ansible_host'] }}"
+backup_repository: "sftp:restic-server:{{ backup_server_dir }}/repos/{{ inventory_hostname }}"
+backup_password: "{{ vault_backup_restic_password }}"
+backup_paths:
+  - /opt/sae502
+  - /opt/stacks
+# Cache d'AdGuard (filtres, statistiques) : se reconstruit tout seul
+backup_excludes:
+  - /opt/sae502/adguard/work
+backup_keep_daily: 7
+backup_keep_weekly: 4
+backup_schedule: "*-*-* 02:00:00"
+# Projets compose arretes pendant une restauration
+backup_compose_projects:
+  - /opt/sae502/adguard
+  - /opt/sae502/proxy
+# Sauvegarde a restaurer (ou un identifiant : -e backup_snapshot=1a2b3c4d)
+backup_snapshot: latest
+backup_restic_env:
+  RESTIC_REPOSITORY: "{{ backup_repository }}"
+  RESTIC_PASSWORD_FILE: /etc/restic/password

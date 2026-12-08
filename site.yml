@@ -21,3 +21,30 @@
   roles:
     - dns
     - reverse_proxy
+
+- name: Sauvegarde - cle SSH des clients
+  hosts: services
+  become: true
+  tasks:
+    - name: Generer la cle de sauvegarde
+      ansible.builtin.include_role:
+        name: backup
+        tasks_from: client_key
+
+- name: Sauvegarde - serveur restic
+  hosts: backup
+  become: true
+  tasks:
+    - name: Configurer le serveur de sauvegarde
+      ansible.builtin.include_role:
+        name: backup
+        tasks_from: server
+
+- name: Sauvegarde - client restic
+  hosts: services
+  become: true
+  tasks:
+    - name: Configurer le client de sauvegarde
+      ansible.builtin.include_role:
+        name: backup
+        tasks_from: client
