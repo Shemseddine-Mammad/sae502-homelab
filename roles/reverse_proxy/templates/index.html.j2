@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>Home lab - SAE 5.02</title>
+  <style>
+    body { font-family: sans-serif; max-width: 40rem; margin: 3rem auto; padding: 0 1rem; }
+    li { margin: .6rem 0; }
+  </style>
+</head>
+<body>
+  <h1>Home lab - {{ inventory_hostname }}</h1>
+  <p>Page generee par Ansible.</p>
+  <ul>
+{% for s in proxy_services if s.name != 'accueil' %}
+    <li><a href="https://{{ s.name }}.{{ proxy_domain }}">{{ s.name }}.{{ proxy_domain }}</a> : {{ s.description }}</li>
+{% endfor %}
+  </ul>
+</body>
+</html>

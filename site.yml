@@ -14,5 +14,10 @@
 - name: Services de vm-services
   hosts: services
   become: true
+  pre_tasks:
+    - name: Creer le reseau Docker partage proxy_net
+      community.docker.docker_network:
+        name: proxy_net
   roles:
     - dns
+    - reverse_proxy

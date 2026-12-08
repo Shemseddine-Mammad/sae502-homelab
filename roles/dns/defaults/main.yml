@@ -4,7 +4,6 @@ dns_adguard_image: adguard/adguardhome:latest
 dns_admin_user: admin
 # Hash bcrypt du mot de passe admin, stocke dans le vault
 dns_admin_password_hash: "{{ vault_dns_admin_password_hash }}"
-dns_web_port: 3000
 dns_upstreams:
   - https://dns.quad9.net/dns-query
   - tls://one.one.one.one

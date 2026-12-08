@@ -1,0 +1,4 @@
+---
+- name: Recharger caddy
+  ansible.builtin.command: docker exec caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
+  changed_when: true

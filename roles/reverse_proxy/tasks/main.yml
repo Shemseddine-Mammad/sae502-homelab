@@ -1,0 +1,49 @@
+---
+- name: Creer les dossiers du reverse proxy
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - "{{ proxy_dir }}"
+    - "{{ proxy_dir }}/conf"
+    - "{{ proxy_dir }}/data"
+    - "{{ proxy_dir }}/config"
+    - "{{ proxy_dir }}/www"
+    - "{{ proxy_dir }}/dockge"
+    - "{{ proxy_stacks_dir }}"
+
+- name: Generer le Caddyfile depuis la liste des services
+  ansible.builtin.template:
+    src: Caddyfile.j2
+    dest: "{{ proxy_dir }}/conf/Caddyfile"
+    mode: "0644"
+  notify: Recharger caddy
+
+- name: Generer la page d'accueil depuis la liste des services
+  ansible.builtin.template:
+    src: index.html.j2
+    dest: "{{ proxy_dir }}/www/index.html"
+    mode: "0644"
+
+- name: Deployer le fichier compose du reverse proxy
+  ansible.builtin.template:
+    src: compose.yaml.j2
+    dest: "{{ proxy_dir }}/compose.yaml"
+    mode: "0644"
+
+- name: Demarrer Caddy, homepage et dockge
+  community.docker.docker_compose_v2:
+    project_src: "{{ proxy_dir }}"
+    state: present
+
+- name: Attendre la creation de l'autorite de certification interne
+  ansible.builtin.wait_for:
+    path: "{{ proxy_dir }}/data/caddy/pki/authorities/local/root.crt"
+    timeout: 60
+
+- name: Recuperer le certificat racine sur vm-manager
+  ansible.builtin.fetch:
+    src: "{{ proxy_dir }}/data/caddy/pki/authorities/local/root.crt"
+    dest: "{{ lookup('env', 'HOME') }}/caddy-root-{{ inventory_hostname }}.crt"
+    flat: true

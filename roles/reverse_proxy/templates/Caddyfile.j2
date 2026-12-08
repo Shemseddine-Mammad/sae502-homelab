@@ -1,0 +1,11 @@
+# Gere par Ansible (role reverse_proxy) - ne pas modifier a la main
+{
+    local_certs
+    skip_install_trust
+}
+{% for s in proxy_services %}
+
+{{ s.name }}.{{ proxy_domain }} {
+    reverse_proxy {{ s.upstream }}
+}
+{% endfor %}

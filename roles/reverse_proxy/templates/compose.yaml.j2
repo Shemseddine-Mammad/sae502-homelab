@@ -1,0 +1,41 @@
+# Gere par Ansible (role reverse_proxy)
+services:
+  caddy:
+    image: {{ proxy_caddy_image }}
+    container_name: caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./conf:/etc/caddy
+      - ./data:/data
+      - ./config:/config
+    networks:
+      - proxy_net
+
+  homepage:
+    image: {{ proxy_homepage_image }}
+    container_name: homepage
+    restart: unless-stopped
+    volumes:
+      - ./www:/usr/share/nginx/html:ro
+    networks:
+      - proxy_net
+
+  dockge:
+    image: {{ proxy_dockge_image }}
+    container_name: dockge
+    restart: unless-stopped
+    environment:
+      DOCKGE_STACKS_DIR: {{ proxy_stacks_dir }}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./dockge:/app/data
+      - {{ proxy_stacks_dir }}:{{ proxy_stacks_dir }}
+    networks:
+      - proxy_net
+
+networks:
+  proxy_net:
+    external: true

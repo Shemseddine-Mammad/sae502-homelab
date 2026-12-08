@@ -1,0 +1,19 @@
+---
+proxy_dir: /opt/sae502/proxy
+proxy_domain: lab
+proxy_caddy_image: caddy:2
+proxy_homepage_image: nginx:alpine
+proxy_dockge_image: louislam/dockge:1
+proxy_stacks_dir: /opt/stacks
+# Chaque service publie par Caddy : <name>.<proxy_domain> -> upstream
+# Le Caddyfile et la page d'accueil sont generes depuis cette liste.
+proxy_services:
+  - name: accueil
+    upstream: homepage:80
+    description: Page d'accueil du lab
+  - name: adguard
+    upstream: adguard:3000
+    description: DNS filtrant AdGuard Home
+  - name: dockge
+    upstream: dockge:5001
+    description: Gestion des stacks Docker
