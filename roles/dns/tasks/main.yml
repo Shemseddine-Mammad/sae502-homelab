@@ -51,13 +51,13 @@
     mode: "0600"
   register: dns_config
 
-- name: Arreter AdGuard avant de remplacer sa configuration
+- name: Arreter AdGuard avant de remplacer sa configuration  # noqa: no-handler
   community.docker.docker_compose_v2:
     project_src: "{{ dns_dir }}"
     state: stopped
   when: dns_config is changed
 
-- name: Installer la configuration d'AdGuard
+- name: Installer la configuration d'AdGuard  # noqa: no-handler
   ansible.builtin.copy:
     src: "{{ dns_dir }}/AdGuardHome.ansible.yaml"
     dest: "{{ dns_dir }}/conf/AdGuardHome.yaml"

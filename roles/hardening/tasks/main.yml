@@ -65,7 +65,7 @@
     default: deny
     direction: incoming
 
-- name: fail2ban - protection SSH
+- name: Fail2ban - protection SSH
   ansible.builtin.copy:
     dest: /etc/fail2ban/jail.d/sae502.conf
     content: |

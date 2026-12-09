@@ -30,7 +30,7 @@
       changed_when: false
       failed_when: verify_dns_ext.stdout | length == 0
 
-    - name: "HTTPS - chaque service repond avec un certificat valide"
+    - name: "HTTPS - chaque service repond avec un certificat valide"  # noqa: command-instead-of-module
       ansible.builtin.command: >-
         curl -sS -o /dev/null -w '%{http_code}'
         --cacert {{ caddy_ca }}
@@ -124,7 +124,7 @@
     services_ip: "{{ hostvars[groups['services'][0]]['ansible_host'] }}"
     caddy_ca: "{{ lookup('env', 'HOME') }}/caddy-root-{{ groups['services'][0] }}.crt"
   tasks:
-    - name: "Supervision - toutes les cibles Prometheus repondent"
+    - name: "Supervision - toutes les cibles Prometheus repondent"  # noqa: command-instead-of-module
       ansible.builtin.command: >-
         curl -sS --cacert {{ caddy_ca }}
         --resolve prometheus.{{ proxy_domain }}:443:{{ services_ip }}

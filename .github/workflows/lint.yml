@@ -1,0 +1,36 @@
+---
+name: Lint Ansible
+
+on:
+  push:
+    branches: [dev, prod, main]
+  pull_request:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Recuperer le depot
+        uses: actions/checkout@v4
+
+      - name: Installer Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Installer les outils de verification
+        run: pip install ansible-core ansible-lint yamllint
+
+      - name: Installer les collections Ansible
+        run: ansible-galaxy collection install -r requirements.yml
+
+      - name: Fournir le mot de passe du vault (secret GitHub)
+        env:
+          VAULT_PASS: ${{ secrets.ANSIBLE_VAULT_PASSWORD }}
+        run: printf '%s' "$VAULT_PASS" > ~/.vault_pass && chmod 600 ~/.vault_pass
+
+      - name: yamllint
+        run: yamllint .
+
+      - name: ansible-lint
+        run: ansible-lint

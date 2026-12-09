@@ -1,0 +1,9 @@
+---
+profile: production
+exclude_paths:
+  - .github/
+  - scripts/
+skip_list:
+  # Les variables du role reverse_proxy sont prefixees proxy_ (plus court que
+  # reverse_proxy_) : choix assume et documente.
+  - var-naming[no-role-prefix]
