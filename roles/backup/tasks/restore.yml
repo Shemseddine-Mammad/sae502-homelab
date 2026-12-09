@@ -15,6 +15,12 @@
     state: stopped
   loop: "{{ backup_compose_projects }}"
 
+- name: Vider les dossiers entierement restaures ensuite
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop: "{{ backup_restore_clean_paths }}"
+
 - name: Restaurer la sauvegarde {{ backup_snapshot }}
   ansible.builtin.command: restic restore {{ backup_snapshot }} --target /
   environment: "{{ backup_restic_env }}"

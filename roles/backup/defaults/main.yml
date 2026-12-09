@@ -23,3 +23,7 @@ backup_snapshot: latest
 backup_restic_env:
   RESTIC_REPOSITORY: "{{ backup_repository }}"
   RESTIC_PASSWORD_FILE: /etc/restic/password
+# Vides avant une restauration, pour ne pas melanger anciens et nouveaux fichiers
+# (ici : autorite de certification et certificats de Caddy)
+backup_restore_clean_paths:
+  - /opt/sae502/proxy/data/caddy
