@@ -100,7 +100,7 @@
         label: "{{ item.item }}"
 
     - name: "Sauvegarde - age de la derniere sauvegarde"
-      ansible.builtin.shell: echo $(( $(date +%s) - $(cat /var/lib/sae502-backup.last) ))
+      ansible.builtin.command: /usr/local/sbin/sae502-backup-age
       register: verify_backup_age
       changed_when: false
 

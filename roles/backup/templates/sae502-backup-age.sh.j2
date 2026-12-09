@@ -1,0 +1,12 @@
+#!/bin/bash
+# Gere par Ansible (role backup)
+# Affiche l'age, en secondes, de la derniere sauvegarde presente dans le depot restic.
+set -euo pipefail
+set -a; . /etc/restic/env; set +a
+T=$(restic snapshots --tag sae502 --latest 1 --json \
+  | python3 -c 'import sys, json; s = json.load(sys.stdin); print(s[-1]["time"] if s else "")')
+if [ -z "$T" ]; then
+  echo "Aucune sauvegarde dans le depot" >&2
+  exit 3
+fi
+echo $(( $(date +%s) - $(date -d "$T" +%s) ))

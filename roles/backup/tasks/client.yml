@@ -102,3 +102,9 @@
     name: sae502-backup.timer
     enabled: true
     state: started
+
+- name: Deployer le script qui donne l'age de la derniere sauvegarde
+  ansible.builtin.template:
+    src: sae502-backup-age.sh.j2
+    dest: /usr/local/sbin/sae502-backup-age
+    mode: "0750"
