@@ -39,6 +39,9 @@
       register: verify_https
       changed_when: false
       failed_when: verify_https.stdout not in ['200', '302']
+      until: verify_https.stdout in ['200', '302']
+      retries: 6
+      delay: 10
       loop: "{{ proxy_services }}"
       loop_control:
         label: "https://{{ item.name }}.{{ proxy_domain }}"
@@ -83,7 +86,7 @@
       community.docker.docker_container_info:
         name: "{{ item }}"
       register: verify_containers
-      loop: [adguard, caddy, homepage, dockge]
+      loop: [adguard, caddy, homepage, dockge, prometheus, grafana, cadvisor]
 
     - name: "Conteneurs - tous demarres"
       ansible.builtin.assert:
@@ -111,3 +114,26 @@
       ansible.builtin.command: restic check
       environment: "{{ backup_restic_env }}"
       changed_when: false
+
+- name: Verification de la supervision
+  hosts: manager
+  gather_facts: false
+  vars_files:
+    - roles/reverse_proxy/defaults/main.yml
+  vars:
+    services_ip: "{{ hostvars[groups['services'][0]]['ansible_host'] }}"
+    caddy_ca: "{{ lookup('env', 'HOME') }}/caddy-root-{{ groups['services'][0] }}.crt"
+  tasks:
+    - name: "Supervision - toutes les cibles Prometheus repondent"
+      ansible.builtin.command: >-
+        curl -sS --cacert {{ caddy_ca }}
+        --resolve prometheus.{{ proxy_domain }}:443:{{ services_ip }}
+        https://prometheus.{{ proxy_domain }}/api/v1/targets
+      register: verify_targets
+      changed_when: false
+      until: >-
+        verify_targets.rc == 0 and
+        ((verify_targets.stdout | from_json).data.activeTargets
+         | rejectattr('health', 'eq', 'up') | list | length == 0)
+      retries: 4
+      delay: 10

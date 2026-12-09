@@ -63,3 +63,23 @@
   tags: hardening
   roles:
     - hardening
+
+- name: Supervision - node-exporter sur toutes les machines
+  hosts: all
+  become: true
+  tags: monitoring
+  tasks:
+    - name: Installer l'exporteur de metriques
+      ansible.builtin.import_role:
+        name: monitoring
+        tasks_from: exporter
+
+- name: Supervision - Prometheus et Grafana
+  hosts: services
+  become: true
+  tags: monitoring
+  tasks:
+    - name: Deployer Prometheus, Grafana et cAdvisor
+      ansible.builtin.import_role:
+        name: monitoring
+        tasks_from: server

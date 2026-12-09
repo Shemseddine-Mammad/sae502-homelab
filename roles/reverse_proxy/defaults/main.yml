@@ -17,3 +17,9 @@ proxy_services:
   - name: dockge
     upstream: dockge:5001
     description: Gestion des stacks Docker
+  - name: grafana
+    upstream: grafana:3000
+    description: Tableaux de bord de supervision
+  - name: prometheus
+    upstream: prometheus:9090
+    description: Collecte des metriques

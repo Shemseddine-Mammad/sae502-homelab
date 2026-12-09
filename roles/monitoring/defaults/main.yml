@@ -1,0 +1,15 @@
+---
+monitoring_dir: /opt/sae502/monitoring
+monitoring_prometheus_image: prom/prometheus:latest
+monitoring_grafana_image: grafana/grafana:latest
+monitoring_cadvisor_image: gcr.io/cadvisor/cadvisor:v0.49.1
+monitoring_retention: 7d
+monitoring_grafana_admin_password: "{{ vault_grafana_admin_password }}"
+# Machine qui heberge Prometheus (seule autorisee a lire node-exporter)
+monitoring_server_ip: "{{ hostvars[groups['services'][0]]['ansible_host'] }}"
+# Reseau interne de Docker (Prometheus interroge sa propre machine depuis un conteneur)
+monitoring_docker_net: 172.16.0.0/12
+# Tableaux de bord telecharges depuis grafana.com
+monitoring_dashboards:
+  - { id: 1860, name: node-exporter-full }
+  - { id: 13946, name: docker-cadvisor }

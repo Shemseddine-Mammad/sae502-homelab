@@ -10,6 +10,7 @@ backup_paths:
 # Cache d'AdGuard (filtres, statistiques) : se reconstruit tout seul
 backup_excludes:
   - /opt/sae502/adguard/work
+  - /opt/sae502/monitoring/prometheus-data
 backup_keep_daily: 7
 backup_keep_weekly: 4
 backup_schedule: "*-*-* 02:00:00"

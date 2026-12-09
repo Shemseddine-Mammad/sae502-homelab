@@ -1,0 +1,22 @@
+# Gere par Ansible (role monitoring) - cibles generees depuis l'inventaire
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: node
+    static_configs:
+{% for h in groups['all'] %}
+      - targets: ["{{ hostvars[h].ansible_host }}:9100"]
+        labels:
+          instance: "{{ h }}"
+{% endfor %}
+
+  - job_name: cadvisor
+    static_configs:
+      - targets: ["cadvisor:8080"]
+        labels:
+          instance: "{{ inventory_hostname }}"
+
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]

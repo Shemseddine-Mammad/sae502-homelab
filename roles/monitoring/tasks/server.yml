@@ -1,0 +1,89 @@
+---
+- name: Creer les dossiers de la supervision
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ item.owner | default('root') }}"
+    mode: "0755"
+  loop:
+    - { path: "{{ monitoring_dir }}" }
+    - { path: "{{ monitoring_dir }}/prometheus" }
+    - { path: "{{ monitoring_dir }}/prometheus-data", owner: "65534" }
+    - { path: "{{ monitoring_dir }}/grafana-data", owner: "472" }
+    - { path: "{{ monitoring_dir }}/provisioning/datasources" }
+    - { path: "{{ monitoring_dir }}/provisioning/dashboards" }
+    - { path: "{{ monitoring_dir }}/dashboards" }
+  loop_control:
+    label: "{{ item.path }}"
+
+- name: Generer la configuration de Prometheus depuis l'inventaire
+  ansible.builtin.template:
+    src: prometheus.yml.j2
+    dest: "{{ monitoring_dir }}/prometheus/prometheus.yml"
+    mode: "0644"
+  notify: Redemarrer prometheus
+
+- name: Provisionner la source de donnees de Grafana
+  ansible.builtin.copy:
+    dest: "{{ monitoring_dir }}/provisioning/datasources/prometheus.yml"
+    content: |
+      # Gere par Ansible (role monitoring)
+      apiVersion: 1
+      datasources:
+        - name: Prometheus
+          uid: prometheus
+          type: prometheus
+          access: proxy
+          url: http://prometheus:9090
+          isDefault: true
+    mode: "0644"
+
+- name: Provisionner le chargement des tableaux de bord
+  ansible.builtin.copy:
+    dest: "{{ monitoring_dir }}/provisioning/dashboards/sae502.yml"
+    content: |
+      # Gere par Ansible (role monitoring)
+      apiVersion: 1
+      providers:
+        - name: sae502
+          folder: SAE 5.02
+          type: file
+          options:
+            path: /etc/grafana/dashboards
+    mode: "0644"
+
+- name: Telecharger les tableaux de bord depuis grafana.com
+  ansible.builtin.get_url:
+    url: "https://grafana.com/api/dashboards/{{ item.id }}/revisions/latest/download"
+    dest: "{{ monitoring_dir }}/dashboards/{{ item.name }}.json"
+    mode: "0644"
+  loop: "{{ monitoring_dashboards }}"
+  loop_control:
+    label: "{{ item.id }} {{ item.name }}"
+
+- name: Relier les tableaux de bord a la source Prometheus
+  ansible.builtin.replace:
+    path: "{{ monitoring_dir }}/dashboards/{{ item.name }}.json"
+    regexp: '\$\{DS_PROMETHEUS\}'
+    replace: prometheus
+  loop: "{{ monitoring_dashboards }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Ecrire les parametres de Grafana (contient le mot de passe)
+  ansible.builtin.template:
+    src: grafana.env.j2
+    dest: "{{ monitoring_dir }}/grafana.env"
+    mode: "0600"
+  no_log: true
+
+- name: Deployer le fichier compose de la supervision
+  ansible.builtin.template:
+    src: compose.yaml.j2
+    dest: "{{ monitoring_dir }}/compose.yaml"
+    mode: "0644"
+
+- name: Demarrer Prometheus, Grafana et cAdvisor
+  community.docker.docker_compose_v2:
+    project_src: "{{ monitoring_dir }}"
+    state: present

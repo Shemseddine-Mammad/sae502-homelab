@@ -1,0 +1,4 @@
+---
+- name: Redemarrer prometheus
+  ansible.builtin.command: docker restart prometheus
+  changed_when: true
