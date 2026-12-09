@@ -1,0 +1,7 @@
+---
+# Ports ouverts dans UFW sur vm-services (en plus de SSH)
+hardening_ufw_rules:
+  - { port: 53, proto: tcp, comment: DNS AdGuard }
+  - { port: 53, proto: udp, comment: DNS AdGuard }
+  - { port: 80, proto: tcp, comment: HTTP Caddy }
+  - { port: 443, proto: tcp, comment: HTTPS Caddy }

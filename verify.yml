@@ -17,6 +17,9 @@
       register: verify_dns_lab
       changed_when: false
       failed_when: (verify_dns_lab.stdout_lines | last | default('')) != services_ip
+      until: (verify_dns_lab.stdout_lines | last | default('')) == services_ip
+      retries: 3
+      delay: 5
       loop: "{{ proxy_services }}"
       loop_control:
         label: "{{ item.name }}.{{ proxy_domain }}"

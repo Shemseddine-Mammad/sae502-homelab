@@ -5,3 +5,9 @@ dns_upstreams:
   - 10.0.2.3
 dns_bootstrap:
   - 10.0.2.3
+
+# Cle SSH du PC d'administration (publique, sans risque dans le depot)
+hardening_admin_keys:
+  - "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBrv2pLP2LWKMAibBYMGgZzeSXL/83p46C4LiulN1iB+ shems@DESKTOP-HJTQEB6"
+# SSH accepte uniquement depuis le reseau de la maquette
+hardening_ssh_from: 192.168.56.0/24

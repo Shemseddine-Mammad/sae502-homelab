@@ -9,3 +9,15 @@
       ansible.builtin.include_role:
         name: backup
         tasks_from: restore
+
+- name: Recuperer le certificat racine restaure
+  hosts: services
+  become: true
+  vars_files:
+    - roles/reverse_proxy/defaults/main.yml
+  tasks:
+    - name: Copier le certificat racine de Caddy sur vm-manager
+      ansible.builtin.fetch:
+        src: "{{ proxy_dir }}/data/caddy/pki/authorities/local/root.crt"
+        dest: "{{ lookup('env', 'HOME') }}/caddy-root-{{ inventory_hostname }}.crt"
+        flat: true

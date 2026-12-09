@@ -1,0 +1,9 @@
+---
+# Cles publiques autorisees pour l'utilisateur Ansible, en plus de celle de vm-manager
+hardening_admin_keys: []
+# Origine autorisee pour SSH (any, ou un reseau comme 192.168.56.0/24)
+hardening_ssh_from: any
+# Ports ouverts dans UFW en plus de SSH (definis par groupe dans group_vars/)
+hardening_ufw_rules: []
+# IP jamais bannies par fail2ban : vm-manager, pour ne pas bloquer Ansible
+hardening_fail2ban_ignoreip: "{{ hostvars[groups['manager'][0]]['ansible_host'] }}"

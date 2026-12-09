@@ -56,3 +56,10 @@
       ansible.builtin.import_role:
         name: backup
         tasks_from: client
+
+- name: Durcissement de toutes les machines
+  hosts: all
+  become: true
+  tags: hardening
+  roles:
+    - hardening
