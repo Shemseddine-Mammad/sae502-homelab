@@ -1,12 +1,13 @@
 ---
-proxy_dir: /opt/sae502/proxy
+proxy_dir: "{{ sae502_stacks_dir }}/proxy"
+proxy_dockge_dir: "{{ sae502_dockge_dir }}"
+proxy_stacks_dir: "{{ sae502_stacks_dir }}"
 proxy_domain: lab
 proxy_caddy_image: caddy:2
 proxy_homepage_image: nginx:alpine
 proxy_dockge_image: louislam/dockge:1
-proxy_stacks_dir: /opt/stacks
 # Chaque service publie par Caddy : <name>.<proxy_domain> -> upstream
-# Le Caddyfile et la page d'accueil sont generes depuis cette liste.
+# Le Caddyfile, la page d'accueil et les tests de verify.yml sont generes depuis cette liste.
 proxy_services:
   - name: accueil
     upstream: homepage:80

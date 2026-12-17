@@ -1,5 +1,5 @@
 ---
-dns_dir: /opt/sae502/adguard
+dns_dir: "{{ sae502_stacks_dir }}/adguard"
 dns_adguard_image: adguard/adguardhome:latest
 dns_admin_user: admin
 # Hash bcrypt du mot de passe admin, stocke dans le vault

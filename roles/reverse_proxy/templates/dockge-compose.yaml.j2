@@ -1,0 +1,19 @@
+# Gere par Ansible (role reverse_proxy)
+# Dockge vit hors de {{ proxy_stacks_dir }} pour ne pas gerer sa propre stack.
+services:
+  dockge:
+    image: {{ proxy_dockge_image }}
+    container_name: dockge
+    restart: unless-stopped
+    environment:
+      DOCKGE_STACKS_DIR: {{ proxy_stacks_dir }}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./data:/app/data
+      - {{ proxy_stacks_dir }}:{{ proxy_stacks_dir }}
+    networks:
+      - proxy_net
+
+networks:
+  proxy_net:
+    external: true

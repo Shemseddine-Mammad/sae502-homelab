@@ -1,0 +1,55 @@
+---
+# Migration unique : /opt/sae502/* -> /opt/stacks/* (dossiers geres par Dockge).
+# Sans effet si la migration est deja faite. Usage : ansible-playbook migrate-layout.yml
+- name: Migration vers la disposition Dockge
+  hosts: services
+  become: true
+  vars:
+    migrate_old_dir: /opt/sae502
+  tasks:
+    - name: Reperer les anciens dossiers
+      ansible.builtin.stat:
+        path: "{{ migrate_old_dir }}/{{ item }}"
+      loop: [adguard, proxy, monitoring]
+      register: migrate_old
+
+    - name: Arreter et supprimer les anciens conteneurs
+      community.docker.docker_compose_v2:
+        project_src: "{{ item.stat.path }}"
+        state: absent
+      loop: "{{ migrate_old.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+      when: item.stat.exists
+
+    - name: Creer les dossiers des stacks et de Dockge
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - "{{ sae502_stacks_dir }}"
+        - "{{ sae502_dockge_dir }}"
+
+    - name: Deplacer chaque stack (avec ses donnees) dans le dossier de Dockge
+      ansible.builtin.command:
+        cmd: mv {{ item.stat.path }} {{ sae502_stacks_dir }}/{{ item.item }}
+        creates: "{{ sae502_stacks_dir }}/{{ item.item }}"
+      loop: "{{ migrate_old.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+      when: item.stat.exists
+
+    - name: Deplacer les donnees de Dockge (compte administrateur)
+      ansible.builtin.command:
+        cmd: mv {{ sae502_stacks_dir }}/proxy/dockge {{ sae502_dockge_dir }}/data
+        creates: "{{ sae502_dockge_dir }}/data"
+        removes: "{{ sae502_stacks_dir }}/proxy/dockge"
+
+    - name: Supprimer l'ancien dossier, desormais vide
+      ansible.builtin.file:
+        path: "{{ migrate_old_dir }}"
+        state: absent
+
+- name: Redeployer avec la nouvelle disposition
+  ansible.builtin.import_playbook: site.yml

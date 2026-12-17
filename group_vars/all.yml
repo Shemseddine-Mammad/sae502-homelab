@@ -1,0 +1,4 @@
+---
+# Disposition compatible Dockge : une stack par dossier
+sae502_stacks_dir: /opt/stacks
+sae502_dockge_dir: /opt/dockge

@@ -1,17 +1,18 @@
 ---
-- name: Creer les dossiers du reverse proxy
+- name: Creer les dossiers du reverse proxy et de Dockge
   ansible.builtin.file:
     path: "{{ item }}"
     state: directory
     mode: "0755"
   loop:
+    - "{{ proxy_stacks_dir }}"
     - "{{ proxy_dir }}"
     - "{{ proxy_dir }}/conf"
     - "{{ proxy_dir }}/data"
     - "{{ proxy_dir }}/config"
     - "{{ proxy_dir }}/www"
-    - "{{ proxy_dir }}/dockge"
-    - "{{ proxy_stacks_dir }}"
+    - "{{ proxy_dockge_dir }}"
+    - "{{ proxy_dockge_dir }}/data"
 
 - name: Generer le Caddyfile depuis la liste des services
   ansible.builtin.template:
@@ -32,9 +33,21 @@
     dest: "{{ proxy_dir }}/compose.yaml"
     mode: "0644"
 
-- name: Demarrer Caddy, homepage et dockge
+- name: Deployer le fichier compose de Dockge
+  ansible.builtin.template:
+    src: dockge-compose.yaml.j2
+    dest: "{{ proxy_dockge_dir }}/compose.yaml"
+    mode: "0644"
+
+- name: Demarrer Caddy et homepage
   community.docker.docker_compose_v2:
     project_src: "{{ proxy_dir }}"
+    state: present
+    remove_orphans: true
+
+- name: Demarrer Dockge
+  community.docker.docker_compose_v2:
+    project_src: "{{ proxy_dockge_dir }}"
     state: present
 
 - name: Attendre la creation de l'autorite de certification interne

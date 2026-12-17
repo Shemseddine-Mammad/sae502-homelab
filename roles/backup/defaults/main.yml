@@ -4,26 +4,28 @@ backup_server_dir: /srv/restic
 backup_server_host: "{{ hostvars[groups['backup'][0]]['ansible_host'] }}"
 backup_repository: "sftp:restic-server:{{ backup_server_dir }}/repos/{{ inventory_hostname }}"
 backup_password: "{{ vault_backup_restic_password }}"
+# Toutes les stacks (y compris celles creees a la main dans Dockge) + Dockge lui-meme
 backup_paths:
-  - /opt/sae502
-  - /opt/stacks
-# Cache d'AdGuard (filtres, statistiques) : se reconstruit tout seul
+  - "{{ sae502_stacks_dir }}"
+  - "{{ sae502_dockge_dir }}"
+# Se reconstruisent tout seuls : cache d'AdGuard, metriques Prometheus
 backup_excludes:
-  - /opt/sae502/adguard/work
-  - /opt/sae502/monitoring/prometheus-data
+  - "{{ sae502_stacks_dir }}/adguard/work"
+  - "{{ sae502_stacks_dir }}/monitoring/prometheus-data"
 backup_keep_daily: 7
 backup_keep_weekly: 4
 backup_schedule: "*-*-* 02:00:00"
 # Projets compose arretes pendant une restauration
 backup_compose_projects:
-  - /opt/sae502/adguard
-  - /opt/sae502/proxy
+  - "{{ sae502_stacks_dir }}/adguard"
+  - "{{ sae502_stacks_dir }}/proxy"
+  - "{{ sae502_stacks_dir }}/monitoring"
+  - "{{ sae502_dockge_dir }}"
 # Sauvegarde a restaurer (ou un identifiant : -e backup_snapshot=1a2b3c4d)
 backup_snapshot: latest
 backup_restic_env:
   RESTIC_REPOSITORY: "{{ backup_repository }}"
   RESTIC_PASSWORD_FILE: /etc/restic/password
 # Vides avant une restauration, pour ne pas melanger anciens et nouveaux fichiers
-# (ici : autorite de certification et certificats de Caddy)
 backup_restore_clean_paths:
-  - /opt/sae502/proxy/data/caddy
+  - "{{ sae502_stacks_dir }}/proxy/data/caddy"

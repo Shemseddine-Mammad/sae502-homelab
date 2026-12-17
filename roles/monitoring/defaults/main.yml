@@ -1,5 +1,5 @@
 ---
-monitoring_dir: /opt/sae502/monitoring
+monitoring_dir: "{{ sae502_stacks_dir }}/monitoring"
 monitoring_prometheus_image: prom/prometheus:latest
 monitoring_grafana_image: grafana/grafana:latest
 monitoring_cadvisor_image: gcr.io/cadvisor/cadvisor:v0.49.1
